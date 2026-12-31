@@ -68,7 +68,7 @@
     if (!btn.isConnected) document.documentElement.appendChild(btn);
     const r = best.getBoundingClientRect();
     btn.style.left = Math.max(r.left, 0) + 12 + 'px';
-    btn.style.top = Math.max(r.top, 0) + 12 + 'px';
+    btn.style.top = Math.max(r.top, 0) + 64 + 'px';   // below the account name Instagram draws over the video
   }
   setInterval(place, 500);
   addEventListener('scroll', place, { passive: true, capture: true });
