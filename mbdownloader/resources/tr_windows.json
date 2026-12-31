@@ -3,6 +3,7 @@
  "This build does not include the embedded browser (QtWebEngine).": "Bu sürümde gömülü tarayıcı (QtWebEngine) bulunmuyor.",
  "The server could not be found.": "Sunucu bulunamadı.",
  "Could not connect to the server.": "Sunucuya bağlanılamadı.",
+ "→ Connection problem; trying again…": "→ Bağlantı sorunu; yeniden deneniyor…",
  "The request timed out.": "İstek zaman aşımına uğradı.",
  "A secure connection to the server could not be made.": "Sunucuyla güvenli bağlantı kurulamadı.",
  "Too many redirects": "Çok fazla yönlendirme",

@@ -97,6 +97,7 @@ class DownloadStore(QObject):
         self._deno_prompting = False
         self._deno_declined = False
         self._cookieless: set[str] = set()
+        self._video_retries: dict[str, int] = {}
         self._handoff_queue: list[str] = []
         self._handoff_prompting = False
         self._browser_bypass: dict[str, float] = {}
@@ -404,7 +405,7 @@ class DownloadStore(QObject):
         item.speed = 0
         item.totalBytes = -1
         item.stage = _("Fetching video information…")
-        if use_cookies:
+        if use_cookies and id_ not in self._video_retries:
             item.log = ""   # keep the failed attempt's output visible above the retry
         out_dir = self.destination_dir(item)
         os.makedirs(out_dir, exist_ok=True)
@@ -494,6 +495,11 @@ class DownloadStore(QObject):
                 item.log += _("→ YouTube rejected the signed-in request; retrying without cookies…") + "\n"
                 self._start_video(item)
                 return
+            if video.is_connection_failure(msg) and self._video_retries.get(id_, 0) < 2:
+                self._video_retries[id_] = self._video_retries.get(id_, 0) + 1
+                item.log += _("→ Connection problem; trying again…") + "\n"
+                self._start_video(item)
+                return
             item.state = FAILED
             item.errorMessage = video.friendly_error(item.url, msg)
             item.speed = 0
@@ -563,6 +569,7 @@ class DownloadStore(QObject):
         item.errorMessage = None
         item.lastHTTPStatus = None
         self._cookieless.discard(id_)
+        self._video_retries.pop(id_, None)
         self.pump_queue()
         self._changed()
 

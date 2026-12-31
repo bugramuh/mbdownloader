@@ -123,8 +123,7 @@ try:
     found = [os.path.join(d, f) for d, _s, fs in os.walk(DL) for f in fs if f.lower().endswith(".mp4")]
     check("video file exists in Video folder", any(os.sep + "Video" + os.sep in f for f in found), found)
 finally:
-    proc.kill()
-    subprocess.run(["taskkill", "/F", "/T", "/IM", "MBDownloader.exe"], capture_output=True)
+    subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)   # only this copy, not the installed app
     # Remove the registry entries this test created (they point at the temp build)
     for p in (r"Software\Google\Chrome\NativeMessagingHosts", r"Software\Microsoft\Edge\NativeMessagingHosts",
               r"Software\BraveSoftware\Brave-Browser\NativeMessagingHosts", r"Software\Chromium\NativeMessagingHosts",

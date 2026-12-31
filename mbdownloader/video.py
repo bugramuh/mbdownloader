@@ -66,7 +66,14 @@ def friendly_error(url: str, message: str) -> str:
         return _("No downloadable video was found on this page.")
     if is_instagram_post(url) and any(k in m for k in ("login", "log in", "cookies", "rate-limit", "empty media response")):
         return _("Instagram only shows this video to signed-in users. Sign in to Instagram in the browser and press Download there again.")
+    if is_connection_failure(m):
+        return _("Could not connect to the server.")
     return message
+
+
+def is_connection_failure(message: str) -> bool:
+    """The network dropped out for a moment (curl 6/7/28/35/52/56: resolve, connect, timeout, TLS, empty reply, reset)."""
+    return bool(re.search(r"curl: \((?:6|7|28|35|52|56)\)|timed out|connection (?:reset|refused|aborted)|getaddrinfo failed", message, re.I))
 
 
 def is_signed_in_client_failure(message: str) -> bool:

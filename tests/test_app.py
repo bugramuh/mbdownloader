@@ -215,6 +215,24 @@ def shots(ctx):
             for n, w in wins.items():
                 w.grab().save(os.path.join(SHOTS, n + ".png"))
         check("ui: windows constructed", True)
+        # A dropped connection is retried twice before a video fails; other errors are not retried
+        from mbdownloader import video
+        from mbdownloader.downloader import DownloadFailure
+        from mbdownloader.models import DOWNLOADING, FAILED
+        from mbdownloader.store import NewDownloadRequest
+        timeout = "ERROR: [Instagram] X: Failed to perform, curl: (28) Connection timed out after 20014 milliseconds."
+        real_run, real_exe = video.run, video.locate_ytdlp
+        video.locate_ytdlp = lambda *a: "yt-dlp.exe"
+        try:
+            for error, attempts in ((timeout, 3), ("ERROR: [Instagram] X: Requested content is not available", 1)):
+                runs = []
+                video.run = lambda *a, **k: runs.append(1)
+                item = ctx.store.add(NewDownloadRequest(url="https://www.instagram.com/p/Retry%d/" % attempts, kind="video"))
+                while item.state == DOWNLOADING and len(runs) < 9:
+                    ctx.store._handle_video_finish(item.id, None, DownloadFailure(error))
+                check(f"video: {attempts} attempt(s), then failed", len(runs) == attempts and item.state == FAILED, (len(runs), item.state))
+        finally:
+            video.run, video.locate_ytdlp = real_run, real_exe
         # Copying an Instagram post link offers the video download; a profile link does not
         from mbdownloader import clipboard
         from mbdownloader.models import CANCELLED
