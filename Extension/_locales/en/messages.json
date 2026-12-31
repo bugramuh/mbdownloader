@@ -157,5 +157,11 @@
   "popupSiteNeedsApp": {
     "message": "Open the app to change this",
     "description": "Tooltip when the app is offline"
+  },
+  "popupOpenFolder": {
+    "message": "Open downloads folder"
+  },
+  "popupReveal": {
+    "message": "Show in folder"
   }
 }

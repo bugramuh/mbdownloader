@@ -132,6 +132,16 @@ def scenario(base, ctx, done):
             time.sleep(0.1)
         check("failure: 403 -> failed state", it["state"] == "failed", it)
 
+        # --- Open the folder from the browser ---
+        from mbdownloader import winshell
+        shown, real = [], winshell.reveal
+        winshell.reveal = shown.append
+        call("POST", "/folder", {}, ext)
+        call("POST", "/action", {"id": id_, "action": "reveal"}, ext)
+        winshell.reveal = real
+        check("folder: opens download folder, reveals file", shown == [ctx.settings.downloadDirectory, dest], shown)
+        check("folder: web pages are refused", call("POST", "/folder", {}, {"Origin": "https://evil.example"})[0] == 403)
+
         # --- Site list ---
         st, j5, _h = call("POST", "/site", {"host": "www.WeTransfer.com", "browserOnly": True}, ext)
         check("site: browser-only added (normalized)", j5.get("browserOnlySites") == ["wetransfer.com"], j5)

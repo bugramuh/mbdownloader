@@ -450,6 +450,7 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         case 'action': sendResponse(await downloadAction(msg.id, msg.action)); break;
         case 'download': sendResponse(await sendToApp(msg)); break;
         case 'setSettings': await setSettings(msg.settings || {}); sendResponse({ ok: true }); break;
+        case 'openFolder': sendResponse((await ensureApp(await getSettings())) ? await bridgeJSON('/folder', { method: 'POST' }) : { ok: false }); break;
         case 'launchApp': sendResponse({ ok: await launchApp() }); break;
         case 'setSite': sendResponse(await setSiteBrowserOnly(msg.host, !!msg.browserOnly)); break;
         case 'pageMedia': {

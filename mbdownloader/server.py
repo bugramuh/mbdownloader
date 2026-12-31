@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from PySide6.QtCore import QObject, Signal
 
-from . import native_host_registry, paths, video
+from . import native_host_registry, paths, video, winshell
 from .i18n import _
 from .models import ACTIVE_STATES
 from .qtutil import on_main
@@ -242,13 +242,19 @@ class ServerController(QObject):
             settings.set_browser_only(host, on)
             return 200, {"ok": True, "browserOnlySites": settings.browserOnlySites}
 
+        if method == "POST" and route == "/folder":
+            store.prepare_download_folder()
+            winshell.reveal(settings.downloadDirectory)
+            return 200, {"ok": True}
+
         if method == "POST" and route == "/action":
             obj = parse()
             id_ = obj.get("id") if obj else None
             action = obj.get("action") if obj else None
             if not isinstance(id_, str) or not isinstance(action, str):
                 return 400, {"ok": False, "error": "id and action required"}
-            fn = {"pause": store.pause, "resume": store.resume, "cancel": store.cancel, "remove": store.remove}.get(action)
+            fn = {"pause": store.pause, "resume": store.resume, "cancel": store.cancel, "remove": store.remove,
+                  "reveal": lambda i: store.item(i) and store.reveal(store.item(i))}.get(action)
             if not fn:
                 return 400, {"ok": False, "error": "unknown action"}
             fn(id_.upper())

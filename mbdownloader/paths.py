@@ -6,7 +6,7 @@ import uuid
 from ctypes import wintypes
 
 APP_NAME = "MBDownloader"
-VERSION = "1.5.0"
+VERSION = "1.5.1"
 EXE_NAME = "MBDownloader.exe"
 HOST_EXE_NAME = "mbdownloader-native-host.exe"
 

@@ -157,5 +157,11 @@
   "popupSiteNeedsApp": {
     "message": "Bunu değiştirmek için uygulamayı açın",
     "description": "Tooltip when the app is offline"
+  },
+  "popupOpenFolder": {
+    "message": "İndirilenler klasörünü aç"
+  },
+  "popupReveal": {
+    "message": "Klasörde göster"
   }
 }

@@ -28,17 +28,19 @@
     + 'background:#2f6feb;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 6px rgba(0,0,0,.4)';
   let current = null;
   const busy = new Map();   // post url -> text on the button while that post downloads
+  const finished = new Map();   // post url -> download id, while the button offers to show the file
 
   btn.addEventListener('click', async (e) => {
     e.preventDefault();
     e.stopPropagation();
     const url = current && postUrl(current);
+    if (finished.has(url)) { api.runtime.sendMessage({ type: 'action', id: finished.get(url), action: 'reveal' }); return; }
     if (!url || busy.has(url)) return;
     busy.set(url, '…');
     place();
-    let state = 'failed';
+    let state = 'failed', r;
     try {
-      const r = await api.runtime.sendMessage({ type: 'download', url, referer: location.href, kind: 'video' });
+      r = await api.runtime.sendMessage({ type: 'download', url, referer: location.href, kind: 'video' });
       while (r?.ok) {
         const d = (await api.runtime.sendMessage({ type: 'downloads' }) || []).find((i) => i.id === r.id);
         state = d ? d.state : 'cancelled';
@@ -47,9 +49,10 @@
         await new Promise((done) => setTimeout(done, 700));
       }
     } catch {}
-    busy.set(url, state === 'completed' ? '✓ ' + api.i18n.getMessage('stateCompleted')
+    if (state === 'completed') finished.set(url, r.id);
+    busy.set(url, state === 'completed' ? '✓ ' + api.i18n.getMessage('popupReveal')
       : api.i18n.getMessage(state === 'cancelled' ? 'stateCancelled' : 'popupError'));
-    setTimeout(() => busy.delete(url), 4000);
+    setTimeout(() => { busy.delete(url); finished.delete(url); }, 8000);
   });
 
   // One button, kept on the most visible video. Instagram rebuilds its page constantly, so it lives outside of it.

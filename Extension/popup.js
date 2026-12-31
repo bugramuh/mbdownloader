@@ -152,8 +152,9 @@ function updateRow(d) {
   li.querySelector('.meta').textContent = parts.join(' · ');
   const toggle = li.querySelector('.toggle'), cancel = li.querySelector('.cancel');
   const terminal = d.state === 'completed' || d.state === 'failed' || d.state === 'cancelled';
-  toggle.classList.toggle('hidden', terminal);
-  if (active) { toggle.textContent = '❚❚'; toggle.title = t('popupPause'); toggle.dataset.action = 'pause'; }
+  toggle.classList.toggle('hidden', terminal && d.state !== 'completed');
+  if (d.state === 'completed') { toggle.textContent = '📂'; toggle.title = t('popupReveal'); toggle.dataset.action = 'reveal'; }
+  else if (active) { toggle.textContent = '❚❚'; toggle.title = t('popupPause'); toggle.dataset.action = 'pause'; }
   else { toggle.textContent = '▶'; toggle.title = t('popupResume'); toggle.dataset.action = 'resume'; }
   cancel.dataset.action = terminal ? 'remove' : 'cancel';
   cancel.title = terminal ? t('popupRemove') : t('popupCancel');
@@ -173,6 +174,10 @@ $('pageLink').onclick = async () => {
   if (!tab?.url) return;
   await send({ type: 'download', url: tab.url, referer: tab.url, kind: 'file' });
   window.close();
+};
+$('openFolder').onclick = async () => {
+  const r = await send({ type: 'openFolder' });
+  if (r && r.ok) window.close(); else refresh();
 };
 $('launch').onclick = async () => {
   await send({ type: 'launchApp' });
