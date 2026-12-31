@@ -41,12 +41,18 @@ scripts\build.ps1 -SkipTools # without bundled yt-dlp/ffmpeg
 
 Run the setup wizard from the first-launch dialog or *Settings ▸ Browser Extensions*:
 
-1. **Chrome / Edge / Brave / Opera:** the wizard copies the extension to `Downloads\MBDownloader\Browser Plugins\<Browser>`;
+1. **Chrome / Edge / Brave / Opera:** the wizard copies the extension to `%APPDATA%\MBDownloader\Browser Plugins\<Browser>`;
    open the extensions page, enable *Developer mode*, choose *Load unpacked* and select that folder.
 2. **Firefox:** `scripts\pack-firefox.ps1` builds the add-on; release Firefox needs it signed by Mozilla (set `AMO_JWT_ISSUER` and
    `AMO_JWT_SECRET` before building). Unsigned, it can be loaded temporarily from `about:debugging`.
 
 If the app is not running, the extension starts it through the native host and hands the download over once it is up.
+
+## Instagram
+
+While browsing instagram.com, the extension puts a *Download* button on reels, video posts and stories and shows the progress on
+it. The video is fetched by the app through yt-dlp with the browser's Instagram session and saved to the *Video* folder. Copying a post's link also works: the app
+asks whether to download it.
 
 ## Data locations
 

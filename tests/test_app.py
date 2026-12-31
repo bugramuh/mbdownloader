@@ -205,6 +205,18 @@ def shots(ctx):
             for n, w in wins.items():
                 w.grab().save(os.path.join(SHOTS, n + ".png"))
         check("ui: windows constructed", True)
+        # Copying an Instagram post link offers the video download; a profile link does not
+        from mbdownloader import clipboard
+        from mbdownloader.models import CANCELLED
+        asked = []
+        clipboard.ask = lambda *a, **k: (asked.append(a[3]), (0, False))[1]
+        ctx.store._start_item = lambda id_: setattr(ctx.store.item(id_), "state", CANCELLED)    # no network
+        ctx.clipboard._last_text = ""
+        for text in ("https://www.instagram.com/someone/", "https://www.instagram.com/reel/Chunk8-jurw/?igsh=abc"):
+            QApplication.clipboard().setText(text)
+            ctx.clipboard._changed()
+        check("clipboard: instagram post link -> video", asked == ["https://www.instagram.com/reel/Chunk8-jurw/?igsh=abc"]
+              and ctx.store.items[0].kind == "video", asked)
     except Exception as e:  # noqa: BLE001
         import traceback
         traceback.print_exc()

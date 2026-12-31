@@ -194,6 +194,7 @@ class SegmentedDownloader:
         self._probe_from_single = False
         self._last_report = 0.0
         self._responses: set = set()
+        self._workers: list[threading.Thread] = []
         self._generation = 0        # bumped when segment workers must abandon their work (fallback/stop)
 
     # --- Control ---
@@ -285,7 +286,9 @@ class SegmentedDownloader:
         try:
             os.makedirs(d, exist_ok=True)
             if create or not os.path.exists(self.part_path):
-                with open(self.part_path, "wb") as f:
+                # The part file is hidden, and Windows refuses "wb" on an existing hidden file: reopen and empty it.
+                with open(self.part_path, "r+b" if os.path.exists(self.part_path) else "wb") as f:
+                    f.truncate(0)
                     if preallocate and preallocate > 0:
                         _set_sparse(f)
                         f.truncate(preallocate)
@@ -479,7 +482,9 @@ class SegmentedDownloader:
                     if segs[i].done:
                         continue
                     active.add(i)
-                    threading.Thread(target=self._segment_worker, args=(i, gen, events), daemon=True).start()
+                    t = threading.Thread(target=self._segment_worker, args=(i, gen, events), daemon=True)
+                    self._workers.append(t)
+                    t.start()
             if not active and not pending:
                 if all(s.done for s in segs):
                     self._finish_success()
@@ -581,6 +586,8 @@ class SegmentedDownloader:
             responses = list(self._responses)
         for r in responses:
             self._abort_response(r)
+        for t in self._workers:     # a late segment write must not land in the restarted file
+            t.join(timeout=5)
         with self._lock:
             self._segments = []
         self._open_file(create=True, preallocate=None)

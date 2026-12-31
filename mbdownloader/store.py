@@ -153,6 +153,9 @@ class DownloadStore(QObject):
     # --- Adding ---
 
     def add(self, req: NewDownloadRequest) -> DownloadItem:
+        instagram = video.is_instagram_post(req.url)
+        if instagram:
+            req.kind = "video"      # as a "file" this would save the HTML page
         headers = dict(req.extraHeaders)
         if req.referer:
             headers["Referer"] = req.referer
@@ -182,7 +185,8 @@ class DownloadStore(QObject):
         if self.settings.autoStart:
             self.pump_queue()
         self._changed()
-        if self.settings.showDetailOnStart:
+        # Instagram downloads show their progress on the button in the page; don't cover the browser.
+        if self.settings.showDetailOnStart and not (instagram and req.sourceBrowser):
             self.show_detail.emit(item.id)
         return item
 
@@ -491,7 +495,7 @@ class DownloadStore(QObject):
                 self._start_video(item)
                 return
             item.state = FAILED
-            item.errorMessage = msg
+            item.errorMessage = video.friendly_error(item.url, msg)
             item.speed = 0
         self._schedule_save()
         self.pump_queue()

@@ -273,7 +273,7 @@ class VideoTab(QScrollArea):
         l1.addWidget(hint_label(_("Some videos require a signed-in account. Sign in once in the built-in browser window; the saved cookies are passed to yt-dlp for video downloads. Downloads started from the browser extension already carry the browser's cookies.")))
         self.login_text = QLabel()
         sign = QPushButton(_("Sign in to YouTube…"))
-        sign.clicked.connect(ctx.show_site_login)
+        sign.clicked.connect(lambda: ctx.show_site_login())
         self.clear_btn = QPushButton(_("Clear"))
         self.clear_btn.clicked.connect(self._clear_login)
         l1.addWidget(row(self.login_text, sign, self.clear_btn, stretch_first=True))

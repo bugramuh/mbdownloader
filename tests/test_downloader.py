@@ -63,6 +63,12 @@ class H(BaseHTTPRequestHandler):
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
+            if path == "/liar":                 # answers the probe with 206, then ignores Range
+                if rng == "bytes=0-0":
+                    self._send_body(206, DATA[:1], {"Content-Range": f"bytes 0-0/{len(DATA)}"})
+                else:
+                    self._send_body(200, DATA)
+                return
             if path == "/noranges":
                 self._send_body(200, DATA)
                 return
@@ -182,6 +188,25 @@ def main():
     dl, done, res, part = run_download(base + "/forbidden", 4)
     done.wait(30)
     check("403: reported as HTTPStatusError", isinstance(res["err"], HTTPStatusError) and res["err"].status == 403, repr(res["err"]))
+
+    # 6b. The hidden part file of an earlier attempt must be reusable (retry, fallback to one stream)
+    dl, done, res, part = run_download(base + "/noranges", 4)
+    done.wait(30)
+    dl, done, res, _p = run_download(base + "/ranged", 4, part=part)
+    done.wait(30)
+    check("retry on an existing part file", res["err"] is None and sha(part) == SHA, repr(res["err"]))
+    dl, done, res, part = run_download(base + "/liar", 8)
+    done.wait(30)
+    check("range ignored mid-way: falls back to one stream", res["err"] is None and sha(part) == SHA, repr(res["err"]))
+
+    # 6c. Instagram links
+    from mbdownloader.video import is_instagram_post
+    ig = "https://www.instagram.com"
+    check("instagram posts recognised", all(map(is_instagram_post, (
+        ig + "/reel/Chunk8-jurw/?igsh=x", ig + "/reels/Chunk8-jurw/", ig + "/p/aye83DjauH", ig + "/someone/reel/Chunk8-jurw/",
+        ig + "/share/reel/BAabc_1", ig + "/stories/someone/3412345678/"))))
+    check("instagram non-posts ignored", not any(map(is_instagram_post, (
+        ig + "/", ig + "/someone/", ig + "/someone/reels/", ig + "/reels/audio/123/", "https://evil.com/?u=instagram.com/p/abc"))))
 
     # 7. Pause and resume
     state["slow"] = 0.12

@@ -9,7 +9,7 @@ from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from . import clipboard as clipboard_mod
-from . import fmt, i18n, native_host_registry, paths, qtutil, tools, winshell
+from . import browsers, fmt, i18n, native_host_registry, paths, qtutil, tools, winshell
 from .i18n import _
 from .server import ServerController
 from .settings import AppSettings
@@ -160,6 +160,7 @@ def _single_instance(server_name: str, show_existing: bool) -> QLocalServer | No
     sock.connectToServer(server_name)
     if sock.waitForConnected(300):
         if show_existing:
+            ctypes.windll.user32.AllowSetForegroundWindow(-1)   # let the running instance come to the front
             sock.write(b"show")
             sock.waitForBytesWritten(500)
         sock.disconnectFromServer()
@@ -190,14 +191,21 @@ def main(argv=None) -> int:
         return 0
 
     ctx = AppContext(app)
-    instance.newConnection.connect(lambda: (instance.nextPendingConnection(), ctx.show_main()))
+
+    def second_launch():
+        c = instance.nextPendingConnection()
+        if c.bytesAvailable() or c.waitForReadyRead(300):   # background launches connect without a message
+            ctx.show_main()
+    instance.newConnection.connect(second_launch)
     ctx.setup_tray()
+    browsers.refresh_prepared_files()
     native_host_registry.register_async(ctx.settings)
     winshell.register_login_item_by_default_if_needed(ctx.settings)
     if ctx.settings.onboardingDone:
         ctx.store.prepare_download_folder()
 
-    starts_hidden = ctx.settings.onboardingDone and (background or ctx.settings.startInTray)
+    # Only login / extension launches stay in the tray: opening the app by hand must show something.
+    starts_hidden = ctx.settings.onboardingDone and background and ctx.settings.startInTray
     if not starts_hidden:
         ctx.show_main()
     if not ctx.settings.onboardingDone:

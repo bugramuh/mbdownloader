@@ -1,4 +1,5 @@
 """Browser extension helpers. Guided setup for Google Chrome, Microsoft Edge, Brave, Opera and Firefox."""
+import json
 import os
 import shutil
 
@@ -24,8 +25,8 @@ def installed_browsers() -> list[str]:
 
 
 def plugins_root() -> str:
-    """%USERPROFILE%\\Downloads\\MBDownloader\\Browser Plugins"""
-    return os.path.join(paths.default_download_dir(), "Browser Plugins")
+    """%APPDATA%\\MBDownloader\\Browser Plugins. Not in Downloads: tidying that folder deleted the extension."""
+    return os.path.join(paths.support_dir(), "Browser Plugins")
 
 
 def plugin_folder(kind: str) -> str:
@@ -36,9 +37,7 @@ def prepare_files(kind: str) -> str:
     """Copies the unpacked extension into the browser's plugin folder. Returns the folder."""
     dest = plugin_folder(kind)
     os.makedirs(plugins_root(), exist_ok=True)
-    if os.path.exists(dest):
-        shutil.rmtree(dest)
-    shutil.copytree(paths.bundled_extension_dir(), dest, ignore=shutil.ignore_patterns(".DS_Store"))
+    shutil.copytree(paths.bundled_extension_dir(), dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".DS_Store"))
     page = EXTENSIONS_PAGES[kind]
     toggle = "Developer mode (left sidebar)" if kind == "edge" else "Developer mode (top right)"
     readme = (f"MBDownloader — {NAMES[kind]} extension\r\n\r\n"
@@ -56,6 +55,26 @@ def prepare_files(kind: str) -> str:
 
 def files_prepared(kind: str) -> bool:
     return os.path.exists(os.path.join(plugin_folder(kind), "manifest.json"))
+
+
+def _manifest_version(folder: str) -> str | None:
+    try:
+        with open(os.path.join(folder, "manifest.json"), encoding="utf-8") as f:
+            return json.load(f).get("version")
+    except (OSError, ValueError):
+        return None
+
+
+def refresh_prepared_files():
+    """After an app update: brings already loaded extension folders to the bundled version (the browser picks the
+    new files up on its next start)."""
+    bundled = _manifest_version(paths.bundled_extension_dir())
+    for kind in CHROMIUM_KINDS:
+        if bundled and files_prepared(kind) and _manifest_version(plugin_folder(kind)) != bundled:
+            try:
+                prepare_files(kind)
+            except OSError:
+                pass
 
 
 def open_extensions_page(kind: str):

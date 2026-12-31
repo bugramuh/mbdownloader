@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 from PySide6.QtCore import QObject, QTimer
 from PySide6.QtWidgets import QApplication, QMessageBox
 
-from . import paths
+from . import paths, video
 from .i18n import _
 from .models import detect_category, url_matches_extensions
 from .qtutil import ask
@@ -70,12 +70,12 @@ class ClipboardWatcher(QObject):
         if not text or text == self._last_text:
             return
         self._last_text = text
-        # Only react when the clipboard holds nothing but links, and the links point at files of a captured type.
+        # Only react when the clipboard holds nothing but links, and they point at captured file types or Instagram posts.
         urls = url_only_content(text)
         if not urls:
             return
         exts = self.settings.capture_extensions
-        urls = [u for u in urls if url_matches_extensions(u, exts) and u not in self._asked]
+        urls = [u for u in urls if (url_matches_extensions(u, exts) or video.is_instagram_post(u)) and u not in self._asked]
         if urls:
             self._remember(urls)
             self._ask(urls, clipboard=True)

@@ -118,20 +118,20 @@ class AppSettings(QObject):
             return ["-f", "ba/b", "-x", "--audio-format", "m4a", "--audio-quality", "0"]
         if mh == -2:
             return ["-f", "ba/b", "-x", "--audio-format", "mp3", "--audio-quality", "0"]
-        h = f"[height<={mh}]" if mh > 0 else ""
-        args: list[str] = []
+        # "res" is the smaller side, so vertical videos (Reels, Shorts) are not cut down to 608 px like with height<=.
+        args: list[str] = ["-S", f"res:{mh}"] if mh > 0 else []
         if container == "mp4":
             # Prefer H.264 + AAC so the file plays everywhere (Windows Media Player, phones); else merge into mp4.
-            expr = f"bv*{h}[vcodec^=avc1]+ba[acodec^=mp4a]/bv*{h}[ext=mp4]+ba[ext=m4a]/bv*{h}+ba/b{h}/b"
-            args = ["--merge-output-format", "mp4", "--remux-video", "mp4"]
+            expr = "bv*[vcodec^=avc1]+ba[acodec^=mp4a]/bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/b/bv*"
+            args += ["--merge-output-format", "mp4", "--remux-video", "mp4"]
         elif container == "webm":
-            expr = f"bv*{h}[ext=webm]+ba[ext=webm]/bv*{h}+ba/b{h}/b"
-            args = ["--merge-output-format", "webm"]
+            expr = "bv*[ext=webm]+ba[ext=webm]/bv*+ba/b/bv*"
+            args += ["--merge-output-format", "webm"]
         elif container == "mkv":
-            expr = f"bv*{h}+ba/b{h}/b"
-            args = ["--merge-output-format", "mkv"]
+            expr = "bv*+ba/b/bv*"
+            args += ["--merge-output-format", "mkv"]
         else:
-            expr = f"bv*{h}+ba/b{h}/b"
+            expr = "bv*+ba/b/bv*"   # trailing bv*: videos without a sound track
         return ["-f", expr] + args
 
 

@@ -50,6 +50,25 @@ def is_youtube(url: str) -> bool:
     return any(host == d or host.endswith("." + d) for d in ("youtube.com", "youtu.be", "youtube-nocookie.com"))
 
 
+_INSTAGRAM_POST = re.compile(
+    r"^https?://(?:www\.|m\.)?instagram\.com/(?:[^/?#]+/)?(?:(?:p|tv|reels?)/(?!audio/)[\w-]+|stories/[^/?#]+/\d+)", re.I)
+
+
+def is_instagram_post(url: str) -> bool:
+    """A post, reel, IGTV or story link (not a profile or the feed)."""
+    return bool(_INSTAGRAM_POST.match(url))
+
+
+def friendly_error(url: str, message: str) -> str:
+    """Replaces the yt-dlp errors people actually run into with something they can act on (the log keeps the original)."""
+    m = message.lower()
+    if "unsupported url" in m or "no video in this post" in m:
+        return _("No downloadable video was found on this page.")
+    if is_instagram_post(url) and any(k in m for k in ("login", "log in", "cookies", "rate-limit", "empty media response")):
+        return _("Instagram only shows this video to signed-in users. Sign in to Instagram in the browser and press Download there again.")
+    return message
+
+
 def is_signed_in_client_failure(message: str) -> bool:
     """YouTube rejects the signed-in clients yt-dlp picks when cookies are passed (yt-dlp#17389)."""
     return "page needs to be reloaded" in message.lower()
@@ -151,6 +170,7 @@ def run(executable: str, url: str, output_dir: str, format_args: list, headers: 
     ref = headers.get("Referer")
     if ref:
         args += ["--referer", ref]
+    cf = None
     if use_cookies:
         cf = cookies.merged_cookie_file(cookie_file, urlsplit(url).hostname)
         if cf:
@@ -215,6 +235,11 @@ def run(executable: str, url: str, output_dir: str, format_args: list, headers: 
         code = proc.wait()
         for t in threads:
             t.join(timeout=3)
+        if cf and os.path.basename(cf).startswith("merged-"):   # temporary copy holding session cookies
+            try:
+                os.remove(cf)
+            except OSError:
+                pass
         with lock:
             final, err = state["final"], state["error"]
         if code == 0:

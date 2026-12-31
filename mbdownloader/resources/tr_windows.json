@@ -44,5 +44,7 @@
  "Click the button below. On the page that opens, switch on “Developer mode” {0}.": "Aşağıdaki düğmeye tıklayın. Açılan sayfada {0} bulunan “Geliştirici modu”nu açın.",
  "Click “Load unpacked” on the extensions page. In the folder dialog paste the folder path below into the address bar, press Enter, then click “Select Folder”.": "Eklentiler sayfasında “Paketlenmemiş öğe yükle”ye tıklayın. Klasör penceresinde aşağıdaki klasör yolunu adres çubuğuna yapıştırıp Enter'a basın, sonra “Klasör Seç”e tıklayın.",
  "This build of the app does not contain the Firefox add-on. Build it with scripts\\pack-firefox.ps1, or install the release version of the app.": "Uygulamanın bu sürümünde Firefox eklentisi yok. scripts\\pack-firefox.ps1 ile oluşturun veya uygulamanın yayın sürümünü yükleyin.",
+ "No downloadable video was found on this page.": "Bu sayfada indirilebilir bir video bulunamadı.",
+ "Instagram only shows this video to signed-in users. Sign in to Instagram in the browser and press Download there again.": "Instagram bu videoyu yalnızca oturum açmış kullanıcılara gösteriyor. Tarayıcıda Instagram'a giriş yapıp oradaki İndir düğmesine yeniden basın.",
  "No update source is configured.": "Yapılandırılmış bir güncelleme kaynağı yok."
 }
